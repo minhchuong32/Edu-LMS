@@ -1,0 +1,7 @@
+{
+  "watch": ["src"],
+  "ext": "js,json,mjs,cjs",
+  "ignore": ["node_modules", "coverage", "tests", "uploads"],
+  "delay": 300
+}
+

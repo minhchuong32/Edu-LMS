@@ -26,7 +26,9 @@ services:
     build:
       context: ./edulms-backend
       dockerfile: Dockerfile
+      target: dev
     container_name: edulms-backend
+    command: npm run dev
     restart: unless-stopped
     ports:
       - "5000:5000"
@@ -35,6 +37,7 @@ services:
       - MONGO_URI=mongodb://mongodb:27017/edulms
       - CLIENT_URL=http://localhost:5173
       - NODE_ENV=development
+      - CHOKIDAR_USEPOLLING=true
       - JWT_SECRET=edulms_jwt_secret_dev_key_2026
       - JWT_REFRESH_SECRET=edulms_jwt_refresh_secret_dev_key_2026
     volumes:
