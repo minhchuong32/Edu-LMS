@@ -11,17 +11,10 @@ import {
   Info,
 } from 'lucide-react'
 import Breadcrumb from '@/components/common/Breadcrumb'
+import CoverImage from '@/components/common/CoverImage'
 import newsApi from '@/api/newsApi'
 import { NEWS_CATEGORIES } from '@/data/news'
-
-const COVER_STYLES = {
-  blue: 'from-blue-600 to-indigo-700',
-  indigo: 'from-indigo-600 to-slate-800',
-  sky: 'from-sky-500 to-blue-700',
-  emerald: 'from-emerald-600 to-teal-700',
-  amber: 'from-amber-500 to-orange-600',
-  slate: 'from-slate-700 to-slate-900',
-}
+import { getNewsCoverImage } from '@/data/images'
 
 const formatDateVi = (dateStr) => {
   const d = new Date(dateStr)
@@ -108,22 +101,30 @@ export const NewsPage = () => {
       {/* Featured Article */}
       {featured && selectedCategory === 'Tất cả' && !searchTerm.trim() && (
         <article className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden grid grid-cols-1 lg:grid-cols-12">
-          <div
-            className={`lg:col-span-5 bg-gradient-to-br ${
-              COVER_STYLES[featured.coverTheme] || COVER_STYLES.blue
-            } p-8 flex flex-col justify-between text-white min-h-[220px]`}
+          <CoverImage
+            image={featured.coverImage || getNewsCoverImage(featured.slug, featured.category)}
+            fallbackAlt={featured.title}
+            coverTheme={featured.coverTheme}
+            className="lg:col-span-5 aspect-video lg:aspect-auto lg:min-h-[260px]"
+            imgClassName="absolute inset-0"
           >
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-xs font-semibold w-fit">
-              <Newspaper className="w-3.5 h-3.5" />
-              Bài viết nổi bật
-            </span>
-            <div className="mt-8">
-              <p className="text-xs uppercase tracking-wider text-blue-100 font-semibold">
-                {featured.category}
-              </p>
-              <p className="text-sm text-white/90 mt-1">{featured.author}</p>
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-t from-slate-900/85 via-slate-900/35 to-slate-900/20"
+            />
+            <div className="relative z-10 p-6 sm:p-8 h-full flex flex-col justify-between text-white">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900/55 backdrop-blur-xs text-xs font-semibold w-fit">
+                <Newspaper className="w-3.5 h-3.5" />
+                Bài viết nổi bật
+              </span>
+              <div className="mt-8">
+                <p className="text-xs uppercase tracking-wider text-blue-100 font-semibold">
+                  {featured.category}
+                </p>
+                <p className="text-sm text-white/90 mt-1">{featured.author}</p>
+              </div>
             </div>
-          </div>
+          </CoverImage>
 
           <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between space-y-4">
             <div className="space-y-3">
@@ -238,14 +239,20 @@ export const NewsPage = () => {
                   <div>
                     <Link
                       to={`/tin-giao-duc/${item.slug}`}
-                      className={`block h-36 bg-gradient-to-br ${
-                        COVER_STYLES[item.coverTheme] || COVER_STYLES.blue
-                      } p-5 text-white relative`}
+                      className="group block relative"
                       aria-label={`Đọc bài ${item.title}`}
                     >
-                      <span className="inline-block px-2.5 py-1 rounded-lg bg-white/20 text-[11px] font-semibold">
-                        {item.category}
-                      </span>
+                      <CoverImage
+                        image={item.coverImage || getNewsCoverImage(item.slug, item.category)}
+                        fallbackAlt={item.title}
+                        coverTheme={item.coverTheme}
+                        className="aspect-video w-full"
+                        imgClassName="group-hover:scale-[1.02] transition-transform duration-300"
+                      >
+                        <span className="absolute top-3 left-3 z-10 inline-block px-2.5 py-1 rounded-lg bg-slate-900/65 backdrop-blur-xs text-white text-[11px] font-semibold">
+                          {item.category}
+                        </span>
+                      </CoverImage>
                     </Link>
 
                     <div className="p-5 space-y-2.5">

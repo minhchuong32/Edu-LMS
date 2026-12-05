@@ -11,16 +11,9 @@ import {
   Info,
 } from 'lucide-react'
 import Breadcrumb from '@/components/common/Breadcrumb'
+import CoverImage from '@/components/common/CoverImage'
 import newsApi from '@/api/newsApi'
-
-const COVER_STYLES = {
-  blue: 'from-blue-600 to-indigo-700',
-  indigo: 'from-indigo-600 to-slate-800',
-  sky: 'from-sky-500 to-blue-700',
-  emerald: 'from-emerald-600 to-teal-700',
-  amber: 'from-amber-500 to-orange-600',
-  slate: 'from-slate-700 to-slate-900',
-}
+import { getNewsCoverImage } from '@/data/images'
 
 const formatDateVi = (dateStr) => {
   const d = new Date(dateStr)
@@ -116,18 +109,21 @@ export const NewsDetailPage = () => {
 
       <article className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         {/* Cover Banner */}
-        <div
-          className={`bg-gradient-to-br ${
-            COVER_STYLES[article.coverTheme] || COVER_STYLES.blue
-          } p-8 sm:p-10 text-white space-y-4`}
-        >
-          <span className="inline-block px-3 py-1 rounded-full bg-white/20 text-xs font-semibold">
+        <CoverImage
+          image={article.coverImage || getNewsCoverImage(article.slug, article.category)}
+          fallbackAlt={article.title}
+          coverTheme={article.coverTheme}
+          className="aspect-video w-full"
+        />
+
+        <div className="p-6 sm:p-10 pb-6 border-b border-slate-100 space-y-4">
+          <span className="inline-block px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold">
             {article.category}
           </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold leading-snug">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-snug">
             {article.title}
           </h1>
-          <div className="flex flex-wrap items-center gap-4 text-xs text-blue-100">
+          <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500">
             <span className="inline-flex items-center gap-1.5">
               <User className="w-3.5 h-3.5" />
               {article.author}

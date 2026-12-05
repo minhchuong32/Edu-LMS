@@ -2,6 +2,8 @@
  * Dữ liệu mẫu minh họa cho mục Tin giáo dục (dùng khi backend chưa có API /api/v1/news).
  * Lưu ý: Đây là dữ liệu minh họa nội bộ, không phải trích dẫn từ báo chí hay cơ quan bên ngoài.
  */
+import { getNewsCoverImage } from './images'
+
 export const NEWS_CATEGORIES = [
   'Tất cả',
   'Thông báo nhà trường',
@@ -11,7 +13,7 @@ export const NEWS_CATEGORIES = [
   'Chuyển đổi số',
 ]
 
-export const SAMPLE_NEWS_ARTICLES = [
+const RAW_NEWS_ARTICLES = [
   {
     id: 'news-01',
     slug: 'huong-dan-su-dung-so-diem-dien-tu-nam-hoc-moi',
@@ -237,6 +239,11 @@ export const SAMPLE_NEWS_ARTICLES = [
     ],
   },
 ]
+
+export const SAMPLE_NEWS_ARTICLES = RAW_NEWS_ARTICLES.map((article) => ({
+  ...article,
+  coverImage: article.coverImage || getNewsCoverImage(article.slug, article.category),
+}))
 
 export default SAMPLE_NEWS_ARTICLES
 

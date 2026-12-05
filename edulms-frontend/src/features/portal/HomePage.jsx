@@ -21,6 +21,8 @@ import {
 } from 'lucide-react'
 import newsApi from '@/api/newsApi'
 import siteConfig from '@/config/siteConfig'
+import { HOME_HERO_IMAGE, getNewsCoverImage } from '@/data/images'
+import CoverImage from '@/components/common/CoverImage'
 
 const HIGHLIGHTS = [
   {
@@ -167,6 +169,7 @@ const formatDateVi = (dateStr) => {
 
 export const HomePage = () => {
   const [latestNews, setLatestNews] = useState([])
+  const [heroImageError, setHeroImageError] = useState(false)
 
   useEffect(() => {
     document.title = siteConfig.fullName
@@ -183,7 +186,25 @@ export const HomePage = () => {
     <div className="space-y-16 py-2">
       {/* 1. Hero + Dashboard Mockup */}
       <section className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-950 text-white p-6 sm:p-10 lg:p-14 shadow-xl">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        {!heroImageError && (
+          <img
+            src={HOME_HERO_IMAGE.src}
+            srcSet={HOME_HERO_IMAGE.srcSet}
+            sizes={HOME_HERO_IMAGE.sizes}
+            width={HOME_HERO_IMAGE.width}
+            height={HOME_HERO_IMAGE.height}
+            alt={HOME_HERO_IMAGE.alt}
+            fetchPriority="high"
+            decoding="async"
+            onError={() => setHeroImageError(true)}
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+        )}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-br from-slate-900/80 via-blue-950/70 to-indigo-950/65"
+        />
+        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-7 space-y-6">
             <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-200 text-xs font-semibold">
               <GraduationCap className="w-4 h-4" />
@@ -340,30 +361,42 @@ export const HomePage = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {latestNews.map((item) => (
-            <Link
-              key={item.id}
-              to={`/tin-giao-duc/${item.slug}`}
-              className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between space-y-4"
-            >
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="px-2.5 py-0.5 rounded-lg bg-blue-50 text-blue-700 font-semibold">
-                    {item.category}
-                  </span>
-                  <span className="text-slate-500">{formatDateVi(item.publishedAt)}</span>
+          {latestNews.map((item) => {
+            const cover = item.coverImage || getNewsCoverImage(item.slug, item.category)
+            return (
+              <Link
+                key={item.id}
+                to={`/tin-giao-duc/${item.slug}`}
+                className="group bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between"
+              >
+                <div>
+                  <CoverImage
+                    image={cover}
+                    fallbackAlt={item.title}
+                    coverTheme={item.coverTheme}
+                    className="aspect-video w-full"
+                    imgClassName="group-hover:scale-[1.02] transition-transform duration-300"
+                  />
+                  <div className="p-6 pb-4 space-y-2.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="px-2.5 py-0.5 rounded-lg bg-blue-50 text-blue-700 font-semibold">
+                        {item.category}
+                      </span>
+                      <span className="text-slate-500">{formatDateVi(item.publishedAt)}</span>
+                    </div>
+                    <h3 className="font-bold text-slate-900 text-base leading-snug line-clamp-2 group-hover:text-blue-600 transition-colors">
+                      {item.title}
+                    </h3>
+                    <p className="text-xs text-slate-600 line-clamp-2">{item.summary}</p>
+                  </div>
                 </div>
-                <h3 className="font-bold text-slate-900 text-base leading-snug line-clamp-2">
-                  {item.title}
-                </h3>
-                <p className="text-xs text-slate-600 line-clamp-2">{item.summary}</p>
-              </div>
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600">
-                <span>Đọc chi tiết</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </span>
-            </Link>
-          ))}
+                <span className="px-6 pb-6 inline-flex items-center gap-1 text-xs font-semibold text-blue-600">
+                  <span>Đọc chi tiết</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </span>
+              </Link>
+            )
+          })}
         </div>
       </section>
 
