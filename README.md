@@ -304,6 +304,42 @@ Các URL staging hiện tại:
 
 ## Seed dữ liệu staging (env example)
 
+---
+
+# 🚀 Triển khai production
+
+> **Lưu ý:** Không chạy `npm run seed` trên môi trường production (script đã chặn `NODE_ENV=production` và chỉ cho phép DB kết thúc bằng `_local`, `_staging`, `_dev`, `_test`). Để tạo tài khoản quản trị viên đầu tiên trên production, sử dụng `npm run create-admin`.
+
+### Tạo tài khoản Admin đầu tiên trên Production
+
+**Windows (PowerShell):**
+```powershell
+cd edulms-backend
+$env:MONGO_URI = "mongodb+srv://<db_user>:<db_password>@<cluster_host>/<prod_db>?retryWrites=true&w=majority"
+$env:ADMIN_EMAIL = "admin@school.edu.vn"
+$env:ADMIN_FULL_NAME = "Quản trị viên Hệ thống"
+$env:ADMIN_USER_CODE = "AD001"
+$env:ADMIN_PASSWORD = "<MatKhauManhTu12KyTuTroLen>"
+npm run create-admin
+
+# Xóa ngay các biến môi trường chứa thông tin nhạy cảm sau khi chạy xong
+Remove-Item Env:ADMIN_PASSWORD, Env:MONGO_URI
+```
+
+**Linux / macOS (Bash):**
+```bash
+cd edulms-backend
+export MONGO_URI="mongodb+srv://<db_user>:<db_password>@<cluster_host>/<prod_db>?retryWrites=true&w=majority"
+export ADMIN_EMAIL="admin@school.edu.vn"
+export ADMIN_FULL_NAME="Quản trị viên Hệ thống"
+export ADMIN_USER_CODE="AD001"
+export ADMIN_PASSWORD="<MatKhauManhTu12KyTuTroLen>"
+npm run create-admin
+
+# Xóa ngay các biến môi trường chứa thông tin nhạy cảm sau khi chạy xong
+unset ADMIN_PASSWORD MONGO_URI
+```
+
 # 🐳 Triển khai bằng Docker
 
 Có thể triển khai toàn bộ hệ thống (Frontend, Backend và MongoDB) bằng Docker Compose:
