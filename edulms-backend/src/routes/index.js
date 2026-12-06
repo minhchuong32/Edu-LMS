@@ -1,5 +1,5 @@
 const express = require("express");
-const { getHealth } = require("../controllers/health.controller");
+const { getHealth, getHealthDetails } = require("../controllers/health.controller");
 const {
   importUsers,
   downloadTemplate,
@@ -11,6 +11,7 @@ const upload = require("../config/upload");
 const router = express.Router();
 
 router.get("/health", getHealth);
+router.get("/health/details", protect, authorize("admin"), getHealthDetails);
 
 // Xác thực & Kích hoạt tài khoản
 router.use("/auth", authRoutes);

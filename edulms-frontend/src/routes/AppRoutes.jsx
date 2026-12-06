@@ -29,7 +29,10 @@ import ParentDashboard from '@/features/parent/ParentDashboard'
 import WeeklyTimetablePage from '@/features/timetable/WeeklyTimetablePage'
 import HomePage from '@/features/portal/HomePage'
 import NewsPage from '@/features/portal/NewsPage'
+import NewsDetailPage from '@/features/portal/NewsDetailPage'
 import GuidePage from '@/features/portal/GuidePage'
+import PrivacyPolicyPage from '@/features/portal/PrivacyPolicyPage'
+import TermsOfUsePage from '@/features/portal/TermsOfUsePage'
 import NotFoundPage from '@/features/portal/NotFoundPage'
 import UnauthorizedPage from '@/features/portal/UnauthorizedPage'
 
@@ -39,8 +42,13 @@ export const AppRoutes = () => {
       {/* Public Portal Routes */}
       <Route element={<MainLayout />}>
         <Route path="/" element={<HomePage />} />
-        <Route path="/portal/news" element={<NewsPage />} />
-        <Route path="/portal/guides" element={<GuidePage />} />
+        <Route path="/tin-giao-duc" element={<NewsPage />} />
+        <Route path="/tin-giao-duc/:slug" element={<NewsDetailPage />} />
+        <Route path="/huong-dan" element={<GuidePage />} />
+        <Route path="/chinh-sach-bao-mat" element={<PrivacyPolicyPage />} />
+        <Route path="/dieu-khoan-su-dung" element={<TermsOfUsePage />} />
+        <Route path="/portal/news" element={<Navigate to="/tin-giao-duc" replace />} />
+        <Route path="/portal/guides" element={<Navigate to="/huong-dan" replace />} />
         <Route path="/unauthorized" element={<UnauthorizedPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

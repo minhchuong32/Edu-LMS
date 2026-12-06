@@ -49,8 +49,8 @@ export const authApi = {
   /**
    * Làm mới Access Token và xoay vòng Refresh Token
    */
-  refreshToken: (refreshToken) => {
-    return axiosClient.post('/v1/auth/refresh', { refreshToken })
+  refreshToken: () => {
+    return axiosClient.post('/v1/auth/refresh')
   },
 }
 

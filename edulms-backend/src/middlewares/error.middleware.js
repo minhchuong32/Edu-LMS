@@ -1,8 +1,9 @@
 /**
  * Middleware xử lý route không tồn tại (404 Not Found)
  */
-const notFound = (req, res, next) => {
-  const error = new Error(`API endpoint không tồn tại - [${req.method}] ${req.originalUrl}`);
+const notFound = (_req, res, next) => {
+  const error = new Error("API endpoint không tồn tại!");
+  error.statusCode = 404;
   res.status(404);
   next(error);
 };
@@ -10,9 +11,16 @@ const notFound = (req, res, next) => {
 /**
  * Middleware xử lý lỗi tập trung toàn ứng dụng (Global Error Handler)
  */
-const errorHandler = (err, req, res, _next) => {
-  let statusCode = err.statusCode || (res.statusCode === 200 ? 500 : res.statusCode);
-  let message = err.message || "Lỗi máy chủ nội bộ!";
+const errorHandler = (err, _req, res, _next) => {
+  let statusCode =
+    err.statusCode || (res.statusCode && res.statusCode !== 200 ? res.statusCode : 500);
+  let message = err.message || "Lỗi máy chủ nội bộ";
+
+  // Lỗi payload JSON/urlencoded vượt quá giới hạn
+  if (err.type === "entity.too.large") {
+    statusCode = 413;
+    message = "Dữ liệu gửi lên vượt quá giới hạn cho phép!";
+  }
 
   // Lỗi Mongoose CastError (Sai ObjectID)
   if (err.name === "CastError" && err.kind === "ObjectId") {
@@ -23,7 +31,7 @@ const errorHandler = (err, req, res, _next) => {
   // Lỗi Mongoose trùng lặp trường unique (E11000)
   if (err.code === 11000) {
     statusCode = 400;
-    const field = Object.keys(err.keyValue)[0];
+    const field = Object.keys(err.keyValue || {})[0] || "field";
     message = `Giá trị của trường '${field}' đã tồn tại trong hệ thống!`;
   }
 
@@ -41,14 +49,19 @@ const errorHandler = (err, req, res, _next) => {
     if (err.code === "LIMIT_FILE_SIZE") {
       message = "Kích thước tập tin vượt quá giới hạn tối đa cho phép (5MB)!";
     }
-  } else if (err.message && err.message.includes("Chỉ hỗ trợ file Excel")) {
-    statusCode = 400;
   }
+
+  if (statusCode >= 500) {
+    console.error("[SERVER ERROR]", err);
+    message = "Lỗi máy chủ nội bộ";
+  }
+
+  const isDevelopment = process.env.NODE_ENV === "development";
 
   res.status(statusCode).json({
     success: false,
     message,
-    stack: process.env.NODE_ENV === "production" ? null : err.stack,
+    stack: isDevelopment ? err.stack : null,
   });
 };
 

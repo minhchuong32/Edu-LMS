@@ -1,0 +1,23 @@
+{
+  "name": "EduLMS – Hệ thống quản lý học tập trường THPT",
+  "short_name": "EduLMS",
+  "description": "Nền tảng số hóa quản trị học vụ, giảng dạy, học tập và kết nối gia đình – nhà trường dành cho trường THPT.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#2563eb",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
+

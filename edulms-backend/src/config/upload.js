@@ -10,7 +10,9 @@ const fileFilter = (req, file, cb) => {
   if (allowedExts.includes(ext)) {
     cb(null, true);
   } else {
-    cb(new Error("Chỉ hỗ trợ file Excel (.xlsx)"), false);
+    const err = new Error("Chỉ hỗ trợ file Excel (.xlsx)");
+    err.statusCode = 400;
+    cb(err, false);
   }
 };
 
