@@ -1,4 +1,12 @@
 export { default as axiosClient } from './axiosClient'
 export { default as authApi } from './authApi'
 export { default as importApi } from './importApi'
-
+export { default as academicApi } from './academicApi'
+export { default as lessonApi } from './lessonApi'
+export { default as assignmentApi } from './assignmentApi'
+export { default as questionApi } from './questionApi'
+export { default as examApi } from './examApi'
+export { default as timetableApi } from './timetableApi'
+export { default as gradebookApi } from './gradebookApi'
+export { default as parentApi } from './parentApi'
+export { default as notificationApi } from './notificationApi'

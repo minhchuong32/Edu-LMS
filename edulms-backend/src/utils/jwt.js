@@ -1,5 +1,21 @@
 const jwt = require("jsonwebtoken");
 
+const getAccessSecret = () => {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    throw new Error("JWT_SECRET environment variable is not configured");
+  }
+  return secret;
+};
+
+const getRefreshSecret = () => {
+  const secret = process.env.JWT_REFRESH_SECRET;
+  if (!secret) {
+    throw new Error("JWT_REFRESH_SECRET environment variable is not configured");
+  }
+  return secret;
+};
+
 /**
  * Tạo Access Token
  * @param {object} payload Thông tin đưa vào token (userId, role...)
@@ -7,8 +23,7 @@ const jwt = require("jsonwebtoken");
  * @returns {string}
  */
 const generateAccessToken = (payload, expiresIn = process.env.JWT_EXPIRES_IN || "15m") => {
-  const secret = process.env.JWT_SECRET || "default_jwt_secret_key";
-  return jwt.sign(payload, secret, { expiresIn });
+  return jwt.sign(payload, getAccessSecret(), { expiresIn });
 };
 
 /**
@@ -18,20 +33,17 @@ const generateAccessToken = (payload, expiresIn = process.env.JWT_EXPIRES_IN || 
  * @returns {string}
  */
 const generateRefreshToken = (payload, expiresIn = process.env.JWT_REFRESH_EXPIRES_IN || "7d") => {
-  const secret = process.env.JWT_REFRESH_SECRET || "default_jwt_refresh_secret_key";
-  return jwt.sign(payload, secret, { expiresIn });
+  return jwt.sign(payload, getRefreshSecret(), { expiresIn });
 };
 
 /**
  * Xác thực Token JWT
  * @param {string} token
- * @param {string} isRefreshToken Có phải mã refresh token không
+ * @param {boolean} isRefreshToken Có phải mã refresh token không
  * @returns {object} Decoded payload
  */
 const verifyToken = (token, isRefreshToken = false) => {
-  const secret = isRefreshToken
-    ? process.env.JWT_REFRESH_SECRET || "default_jwt_refresh_secret_key"
-    : process.env.JWT_SECRET || "default_jwt_secret_key";
+  const secret = isRefreshToken ? getRefreshSecret() : getAccessSecret();
   return jwt.verify(token, secret);
 };
 

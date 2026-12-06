@@ -5,12 +5,12 @@ import {
   BarChart3,
   Building2,
   BookOpen,
-  CheckSquare,
   GraduationCap,
   ClipboardList,
   Calendar,
   Award,
-  Bell,
+  HelpCircle,
+  FileText,
 } from 'lucide-react'
 import { ROLES } from './roles'
 
@@ -29,6 +29,16 @@ export const ROLE_NAVIGATION_MENU = {
       label: 'Cơ cấu học vụ',
       path: '/admin/academic-structure',
       icon: Building2,
+    },
+    {
+      label: 'Xếp lớp học sinh',
+      path: '/admin/class-students',
+      icon: GraduationCap,
+    },
+    {
+      label: 'Thời khóa biểu',
+      path: '/admin/timetable',
+      icon: Calendar,
     },
     {
       label: 'Quản lý người dùng',
@@ -53,19 +63,29 @@ export const ROLE_NAVIGATION_MENU = {
       icon: LayoutDashboard,
     },
     {
-      label: 'Lớp của tôi',
-      path: '/teacher/classes',
+      label: 'Lịch giảng dạy',
+      path: '/teacher/timetable',
+      icon: Calendar,
+    },
+    {
+      label: 'Quản lý bài giảng',
+      path: '/teacher/lessons',
       icon: BookOpen,
     },
     {
-      label: 'Điểm danh',
-      path: '/teacher/attendance',
-      icon: CheckSquare,
+      label: 'Lớp của tôi',
+      path: '/teacher/classes',
+      icon: Users,
     },
     {
       label: 'Bài tập',
       path: '/teacher/assignments',
       icon: GraduationCap,
+    },
+    {
+      label: 'Ngân hàng câu hỏi & Đề thi',
+      path: '/teacher/questions',
+      icon: HelpCircle,
     },
     {
       label: 'Sổ điểm',
@@ -95,6 +115,11 @@ export const ROLE_NAVIGATION_MENU = {
       icon: ClipboardList,
     },
     {
+      label: 'Đề kiểm tra',
+      path: '/student/exams',
+      icon: FileText,
+    },
+    {
       label: 'Điểm',
       path: '/student/grades',
       icon: Award,
@@ -107,14 +132,9 @@ export const ROLE_NAVIGATION_MENU = {
       icon: LayoutDashboard,
     },
     {
-      label: 'Điểm và điểm danh của con',
+      label: 'Điểm số của con',
       path: '/parent/grades',
       icon: Award,
-    },
-    {
-      label: 'Thông báo nhà trường',
-      path: '/parent/notifications',
-      icon: Bell,
     },
   ],
 }

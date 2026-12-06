@@ -1,6 +1,26 @@
 const mongoose = require("mongoose");
 
-const getHealth = (req, res) => {
+const getHealth = (_req, res) => {
+  const dbState = mongoose.connection.readyState;
+  const isDbConnected = dbState === 1;
+  const status = isDbConnected ? "healthy" : "unhealthy";
+
+  if (!isDbConnected) {
+    return res.status(503).json({
+      success: false,
+      message: "Database connection is unhealthy",
+      status,
+    });
+  }
+
+  return res.status(200).json({
+    success: true,
+    message: "Edu-LMS Backend API is operational",
+    status,
+  });
+};
+
+const getHealthDetails = (_req, res) => {
   const dbStateMap = {
     0: "disconnected",
     1: "connected",
@@ -50,5 +70,5 @@ const getHealth = (req, res) => {
 
 module.exports = {
   getHealth,
+  getHealthDetails,
 };
-

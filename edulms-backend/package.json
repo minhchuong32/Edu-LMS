@@ -12,7 +12,14 @@
     "format:check": "prettier --check .",
     "test": "jest --runInBand",
     "test:ci": "jest --coverage --runInBand --ci",
-    "seed": "node src/scripts/seed.js"
+    "seed": "node src/scripts/seed.js",
+    "seed:reset": "node src/scripts/seed.js --reset",
+    "seed:dry-run": "node src/scripts/seed.js --dry-run",
+    "seed:lesson": "node src/seeds/lesson.seed.js",
+    "seed:student-lessons": "node src/seeds/student-lesson.seed.js",
+    "create-admin": "node src/scripts/create-admin.js",
+    "test:cloudinary": "node src/scripts/test_cloudinary.js",
+    "test:email": "node src/scripts/test_email.js"
   },
   "engines": {
     "node": ">=24"
@@ -31,14 +38,18 @@
   "homepage": "https://github.com/minhchuong32/Edu-LMS#readme",
   "dependencies": {
     "bcryptjs": "^3.0.3",
+    "cloudinary": "^2.11.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^18.0.5",
     "exceljs": "^4.4.0",
     "express": "^5.2.1",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^9.11.0",
-    "multer": "^2.4.0"
+    "mongoose": "^9.12.1",
+    "multer": "^2.4.0",
+    "nodemailer": "^10.6.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
