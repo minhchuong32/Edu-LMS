@@ -1,12 +1,29 @@
 const express = require("express");
+const helmet = require("helmet");
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
 
 const apiRoutes = require("./routes");
 const { notFound, errorHandler } = require("./middlewares");
+const { apiLimiter } = require("./middlewares/rateLimit.middleware");
 const { parseAllowedOrigins } = require("./config/env");
 
 const app = express();
+
+app.disable("x-powered-by");
+
+const rawTrustProxy = process.env.TRUST_PROXY;
+if (rawTrustProxy === "true") {
+  app.set("trust proxy", true);
+} else if (rawTrustProxy && !Number.isNaN(Number(rawTrustProxy))) {
+  app.set("trust proxy", Number(rawTrustProxy));
+} else if (rawTrustProxy && rawTrustProxy !== "false") {
+  app.set("trust proxy", rawTrustProxy);
+} else {
+  app.set("trust proxy", false);
+}
+
+app.use(helmet());
 
 const allowedOrigins = parseAllowedOrigins();
 
@@ -23,12 +40,12 @@ app.use(
 );
 
 app.use(cookieParser());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: "100kb" }));
+app.use(express.urlencoded({ extended: true, limit: "100kb" }));
 
-// Hỗ trợ cả /api và /api/v1
-app.use("/api/v1", apiRoutes);
-app.use("/api", apiRoutes);
+// Hỗ trợ cả /api và /api/v1 kèm rate limiter chung
+app.use("/api/v1", apiLimiter, apiRoutes);
+app.use("/api", apiLimiter, apiRoutes);
 
 // Xử lý Route 404 & Lỗi tập trung toàn hệ thống
 app.use(notFound);

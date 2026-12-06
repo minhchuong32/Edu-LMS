@@ -367,7 +367,7 @@ describe("Kiểm thử toàn diện API Upload & Tích hợp Cloudinary", () => 
 
       expect(res.status).toBe(500);
       expect(res.body.success).toBe(false);
-      expect(res.body.message).toBe("Cloudinary API connection timeout");
+      expect(res.body.message).toBe("Lỗi máy chủ nội bộ");
       // Tuyệt đối không để lộ key hay secret
       expect(JSON.stringify(res.body)).not.toContain("CLOUDINARY_API_SECRET");
     });
