@@ -62,7 +62,7 @@ const LocationDisplay = () => {
 const renderHeaderWithRouter = (initialEntry = '/student/dashboard') => {
   return render(
     <MemoryRouter initialEntries={[initialEntry]}>
-      <Header />
+      <Header onToggleSidebar={vi.fn()} />
       <LocationDisplay />
       <Routes>
         <Route path="*" element={<div />} />
