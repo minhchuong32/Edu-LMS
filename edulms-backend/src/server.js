@@ -1,8 +1,11 @@
 require("dotenv").config();
 
 const mongoose = require("mongoose");
+const { validateEnv } = require("./config/env");
 const app = require("./app");
 const connectDB = require("./config/db");
+
+validateEnv();
 
 // Server entry point
 const PORT = process.env.PORT || 5000;

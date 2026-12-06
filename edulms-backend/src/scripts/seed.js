@@ -25,13 +25,18 @@
  */
 
 const path = require("path");
-require("dotenv").config({ path: path.resolve(__dirname, "../../.env") });
+if (process.env.NODE_ENV !== "test") {
+  require("dotenv").config({ path: path.resolve(__dirname, "../../.env") });
+}
 
 const dns = require("node:dns");
-try {
-  dns.setServers(["8.8.8.8", "1.1.1.1", "8.8.4.4"]);
-} catch {
-  // Ignore DNS override errors in restricted network environments
+if (process.env.DNS_SERVERS) {
+  const servers = process.env.DNS_SERVERS.split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (servers.length > 0) {
+    dns.setServers(servers);
+  }
 }
 
 const mongoose = require("mongoose");
@@ -56,7 +61,6 @@ const Notification = require("../models/Notification");
 const EmailLog = require("../models/EmailLog");
 
 const ACADEMIC_YEAR = "2025-2026";
-const DEFAULT_SEED_PASSWORD = process.env.SEED_PASSWORD || "EduLMS@2026";
 
 /* ============================================================================
    1. DỮ LIỆU MẪU TÀI KHOẢN (ADMIN, TEACHER, STUDENT, PARENT)
@@ -777,8 +781,28 @@ const SAMPLE_LESSONS_BY_TA = {
 /* ============================================================================
    5. HÀM KIỂM TRA BẢO VỆ MÔI TRƯỜNG
 ============================================================================ */
+function extractDbNameFromUri(uri) {
+  if (!uri || typeof uri !== "string") return "";
+  try {
+    const parsed = new URL(uri);
+    return parsed.pathname.replace(/^\/+/, "").split("/")[0] || "";
+  } catch {
+    return "";
+  }
+}
+
+function isStagingDbName(name) {
+  return typeof name === "string" && /(_staging|-staging)$/i.test(name.trim());
+}
+
 function verifyEnvironmentSafety(uri, { isDryRun = false, isForce = false } = {}) {
   if (isDryRun) return true;
+
+  if (String(process.env.NODE_ENV || "").toLowerCase() === "production") {
+    throw new Error(
+      "BẢO VỆ MÔI TRƯỜNG: Từ chối chạy seed khi NODE_ENV=production."
+    );
+  }
 
   if (!uri) {
     throw new Error(
@@ -786,21 +810,10 @@ function verifyEnvironmentSafety(uri, { isDryRun = false, isForce = false } = {}
     );
   }
 
-  const lowerUri = String(uri).toLowerCase();
-  const isSafeTarget =
-    lowerUri.includes("localhost") ||
-    lowerUri.includes("127.0.0.1") ||
-    lowerUri.includes("dev") ||
-    lowerUri.includes("test") ||
-    lowerUri.includes("staging") ||
-    lowerUri.includes("edulms");
-
-  const isProdEnv =
-    String(process.env.NODE_ENV || "").toLowerCase() === "production";
-
-  if ((isProdEnv || !isSafeTarget) && !isForce) {
+  const dbName = extractDbNameFromUri(uri);
+  if (!isStagingDbName(dbName) && !isForce) {
     throw new Error(
-      "BẢO VỆ MÔI TRƯỜNG: Từ chối chạy seed trên môi trường nghi ngờ Production. Nếu chắc chắn, hãy truyền thêm cờ --force."
+      `BẢO VỆ MÔI TRƯỜNG: Tên database "${dbName || "(trống)"}" phải kết thúc bằng "_staging" hoặc "-staging". Nếu chắc chắn (chỉ môi trường non-production), hãy truyền thêm cờ --force.`
     );
   }
 
@@ -817,7 +830,16 @@ async function runMasterSeed(options = {}) {
   const isForce = Boolean(options.force || args.includes("--force"));
 
   const uri = process.env.MONGO_URI || process.env.MONGODB_URI;
-  const seedPassword = options.password || DEFAULT_SEED_PASSWORD;
+  const seedPassword =
+    options.password ||
+    process.env.SEED_PASSWORD ||
+    (isDryRun ? "DryRunOnly@123456" : "");
+
+  if (!seedPassword) {
+    throw new Error(
+      "Thiếu biến môi trường SEED_PASSWORD! Vui lòng đặt SEED_PASSWORD trước khi chạy seed."
+    );
+  }
 
   verifyEnvironmentSafety(uri, { isDryRun, isForce });
 
@@ -924,6 +946,13 @@ async function runMasterSeed(options = {}) {
     serverSelectionTimeoutMS: 15000,
   });
   console.log(`- Đã kết nối MongoDB: ${mongoose.connection.name}`);
+
+  if (!isStagingDbName(mongoose.connection.name) && !isForce) {
+    await mongoose.disconnect().catch(() => {});
+    throw new Error(
+      `BẢO VỆ MÔI TRƯỜNG: mongoose.connection.name "${mongoose.connection.name}" phải kết thúc bằng "_staging" hoặc "-staging".`
+    );
+  }
 
   try {
     // Nếu có cờ --reset: dọn sạch các bản ghi nằm trong tập dữ liệu seed mẫu trước khi nạp lại
@@ -2126,6 +2155,7 @@ if (require.main === module) {
 module.exports = {
   runMasterSeed,
   verifyEnvironmentSafety,
+  extractDbNameFromUri,
   SAMPLE_USERS,
   SAMPLE_GRADES,
   SAMPLE_SUBJECTS,

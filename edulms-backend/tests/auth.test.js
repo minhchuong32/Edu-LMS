@@ -194,7 +194,7 @@ describe("Authentication & Account Activation API Unit & Integration Tests", () 
       const userId = "507f1f77bcf86cd799439011";
       const oldRefreshToken = authService.generateRefreshToken
         ? authService.generateRefreshToken({ userId })
-        : jwt.sign({ userId }, process.env.JWT_REFRESH_SECRET || "default_jwt_refresh_secret_key", { expiresIn: "7d" });
+        : jwt.sign({ userId }, process.env.JWT_REFRESH_SECRET, { expiresIn: "7d" });
 
       RefreshToken.findOne.mockResolvedValue({
         _id: "tokenDoc123",
@@ -240,7 +240,7 @@ describe("Authentication & Account Activation API Unit & Integration Tests", () 
       const userId = "507f1f77bcf86cd799439011";
       const revokedToken = jwt.sign(
         { userId },
-        process.env.JWT_REFRESH_SECRET || "default_jwt_refresh_secret_key",
+        process.env.JWT_REFRESH_SECRET,
         { expiresIn: "7d" }
       );
 

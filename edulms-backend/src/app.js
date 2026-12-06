@@ -4,12 +4,20 @@ const cookieParser = require("cookie-parser");
 
 const apiRoutes = require("./routes");
 const { notFound, errorHandler } = require("./middlewares");
+const { parseAllowedOrigins } = require("./config/env");
 
 const app = express();
 
+const allowedOrigins = parseAllowedOrigins();
+
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || true,
+    origin: (requestOrigin, callback) => {
+      if (requestOrigin && allowedOrigins.includes(requestOrigin)) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    },
     credentials: true,
   })
 );
