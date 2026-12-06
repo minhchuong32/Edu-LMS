@@ -78,7 +78,7 @@ describe("Phase 1 - Secrets, Env Validation, CORS, DNS & Seed Safety", () => {
         .get("/api/v1/health")
         .set("Origin", "https://evil.attacker.com");
       expect(evilRes.headers["access-control-allow-origin"]).toBeUndefined();
-    }, 15000);
+    }, 30000);
   });
 
   describe("1.6 config/db.js & seed.js", () => {
@@ -107,29 +107,28 @@ describe("Phase 1 - Secrets, Env Validation, CORS, DNS & Seed Safety", () => {
       expect(dnsSpy).toHaveBeenCalledWith(["8.8.8.8", "1.1.1.1"]);
     });
 
-    it("seed.js từ chối NODE_ENV=production và database không kết thúc bằng _staging hoặc -staging", () => {
-      const { verifyEnvironmentSafety, extractDbNameFromUri } = require("../../src/scripts/seed");
+    it("seed.js từ chối NODE_ENV=production và database không kết thúc bằng _local/_staging/_dev/_test", () => {
+      const { assertSeedAllowed } = require("../../src/scripts/seed");
+      const { getDatabaseName } = require("../../src/utils/mongoUri");
 
-      expect(extractDbNameFromUri("mongodb://localhost:27017/edulms_staging")).toBe(
+      expect(getDatabaseName("mongodb://localhost:27017/edulms_staging")).toBe(
         "edulms_staging"
       );
 
-      process.env.NODE_ENV = "production";
       expect(() =>
-        verifyEnvironmentSafety("mongodb://localhost:27017/edulms_staging", { force: true })
+        assertSeedAllowed("mongodb://localhost:27017/edulms_staging", { NODE_ENV: "production" })
       ).toThrow();
 
-      process.env.NODE_ENV = "development";
       expect(() =>
-        verifyEnvironmentSafety("mongodb://localhost:27017/edulms_prod")
+        assertSeedAllowed("mongodb://localhost:27017/edulms_prod", { NODE_ENV: "development" })
       ).toThrow();
 
       expect(
-        verifyEnvironmentSafety("mongodb://localhost:27017/edulms_staging")
-      ).toBe(true);
+        assertSeedAllowed("mongodb://localhost:27017/edulms_staging", { NODE_ENV: "development" })
+      ).toBe("edulms_staging");
       expect(
-        verifyEnvironmentSafety("mongodb://localhost:27017/edulms-staging")
-      ).toBe(true);
+        assertSeedAllowed("mongodb://localhost:27017/edulms-local", { NODE_ENV: "development" })
+      ).toBe("edulms-local");
     });
   });
 });

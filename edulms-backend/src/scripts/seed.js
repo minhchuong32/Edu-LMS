@@ -41,6 +41,7 @@ if (process.env.DNS_SERVERS) {
 
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
+const { getDatabaseName } = require("../utils/mongoUri");
 
 // Nạp toàn bộ Models của dự án
 const User = require("../models/User");
@@ -781,43 +782,70 @@ const SAMPLE_LESSONS_BY_TA = {
 /* ============================================================================
    5. HÀM KIỂM TRA BẢO VỆ MÔI TRƯỜNG
 ============================================================================ */
-function extractDbNameFromUri(uri) {
-  if (!uri || typeof uri !== "string") return "";
-  try {
-    const parsed = new URL(uri);
-    return parsed.pathname.replace(/^\/+/, "").split("/")[0] || "";
-  } catch {
-    return "";
+const ALLOWED_SEED_DB_REGEX = /^[a-z0-9]+([_-][a-z0-9]+)*[_-](local|staging|dev|test)$/i;
+const WEAK_SEED_PASSWORDS = new Set([
+  "123456",
+  "12345678",
+  "123456789",
+  "1234567890",
+  "password",
+  "password123",
+  "edulms",
+  "edulms@2026",
+  "edulms2026",
+  "admin12345",
+  "admin@1234",
+  "qwerty1234",
+  "changeme",
+  "<changeme>",
+]);
+
+function assertSeedPasswordValid(password) {
+  if (!password || typeof password !== "string" || password.trim().length < 10) {
+    throw new Error(
+      "Thiếu hoặc mật khẩu SEED_PASSWORD quá ngắn (bắt buộc tối thiểu 10 ký tự)."
+    );
   }
+  if (WEAK_SEED_PASSWORDS.has(password.trim().toLowerCase())) {
+    throw new Error(
+      "SEED_PASSWORD thuộc danh sách mật khẩu yếu không được phép sử dụng."
+    );
+  }
+  return true;
 }
 
-function isStagingDbName(name) {
-  return typeof name === "string" && /(_staging|-staging)$/i.test(name.trim());
-}
-
-function verifyEnvironmentSafety(uri, { isDryRun = false, isForce = false } = {}) {
-  if (isDryRun) return true;
-
-  if (String(process.env.NODE_ENV || "").toLowerCase() === "production") {
+function assertSeedAllowed(uri, env = process.env) {
+  if (String(env?.NODE_ENV || "").trim().toLowerCase() === "production") {
     throw new Error(
       "BẢO VỆ MÔI TRƯỜNG: Từ chối chạy seed khi NODE_ENV=production."
     );
   }
 
-  if (!uri) {
+  if (!uri || typeof uri !== "string" || !uri.trim()) {
     throw new Error(
       "Thiếu biến môi trường MONGO_URI trong file .env! (Có thể chạy với cờ --dry-run để kiểm tra không cần DB)"
     );
   }
 
-  const dbName = extractDbNameFromUri(uri);
-  if (!isStagingDbName(dbName) && !isForce) {
+  const dbName = getDatabaseName(uri);
+  if (!dbName) {
     throw new Error(
-      `BẢO VỆ MÔI TRƯỜNG: Tên database "${dbName || "(trống)"}" phải kết thúc bằng "_staging" hoặc "-staging". Nếu chắc chắn (chỉ môi trường non-production), hãy truyền thêm cờ --force.`
+      "BẢO VỆ MÔI TRƯỜNG: MONGO_URI không chứa tên database hợp lệ. Từ chối chạy seed."
     );
   }
 
-  return true;
+  if (!ALLOWED_SEED_DB_REGEX.test(dbName)) {
+    throw new Error(
+      `BẢO VỆ MÔI TRƯỜNG: Database "${dbName}" không được phép seed. Tên DB phải kết thúc bằng _local, _staging, _dev hoặc _test.`
+    );
+  }
+
+  return dbName;
+}
+
+function verifyEnvironmentSafety(uri, { isDryRun = false } = {}) {
+  if (isDryRun) return true;
+  return Boolean(assertSeedAllowed(uri, process.env));
 }
 
 /* ============================================================================
@@ -835,10 +863,9 @@ async function runMasterSeed(options = {}) {
     process.env.SEED_PASSWORD ||
     (isDryRun ? "DryRunOnly@123456" : "");
 
-  if (!seedPassword) {
-    throw new Error(
-      "Thiếu biến môi trường SEED_PASSWORD! Vui lòng đặt SEED_PASSWORD trước khi chạy seed."
-    );
+  if (!isDryRun) {
+    assertSeedAllowed(uri, process.env);
+    assertSeedPasswordValid(seedPassword);
   }
 
   verifyEnvironmentSafety(uri, { isDryRun, isForce });
@@ -941,18 +968,11 @@ async function runMasterSeed(options = {}) {
     };
   }
 
-  // Kết nối MongoDB thực tế
+  // Kết nối MongoDB thực tế (đã được assertSeedAllowed kiểm tra trước khi connect)
   await mongoose.connect(uri, {
     serverSelectionTimeoutMS: 15000,
   });
   console.log(`- Đã kết nối MongoDB: ${mongoose.connection.name}`);
-
-  if (!isStagingDbName(mongoose.connection.name) && !isForce) {
-    await mongoose.disconnect().catch(() => {});
-    throw new Error(
-      `BẢO VỆ MÔI TRƯỜNG: mongoose.connection.name "${mongoose.connection.name}" phải kết thúc bằng "_staging" hoặc "-staging".`
-    );
-  }
 
   try {
     // Nếu có cờ --reset: dọn sạch các bản ghi nằm trong tập dữ liệu seed mẫu trước khi nạp lại
@@ -1019,22 +1039,33 @@ async function runMasterSeed(options = {}) {
     console.log("\n--- [2/10] Seed Tài khoản (Admin, Teacher, Student, Parent) ---");
     const userMap = new Map(); // userCode -> User doc
     for (const u of SAMPLE_USERS) {
+      const shouldPreserveExistingAdminPassword = u.role === "admin" && !isForce;
+      const baseFields = {
+        userCode: u.userCode,
+        email: u.email,
+        fullName: u.fullName,
+        role: u.role,
+        phone: u.phone || null,
+        className: u.className || null,
+        mustChangePassword: false,
+        isActivated: true,
+        isDeleted: false,
+      };
+      const updateDoc = shouldPreserveExistingAdminPassword
+        ? {
+            $set: baseFields,
+            $setOnInsert: { password: passwordHash },
+          }
+        : {
+            $set: {
+              ...baseFields,
+              password: passwordHash,
+            },
+          };
+
       const doc = await User.findOneAndUpdate(
         { userCode: u.userCode },
-        {
-          $set: {
-            userCode: u.userCode,
-            email: u.email,
-            fullName: u.fullName,
-            role: u.role,
-            phone: u.phone || null,
-            className: u.className || null,
-            password: passwordHash,
-            mustChangePassword: false,
-            isActivated: true,
-            isDeleted: false,
-          },
-        },
+        updateDoc,
         { upsert: true, new: true, runValidators: true }
       );
       userMap.set(u.userCode, doc);
@@ -2155,7 +2186,8 @@ if (require.main === module) {
 module.exports = {
   runMasterSeed,
   verifyEnvironmentSafety,
-  extractDbNameFromUri,
+  assertSeedAllowed,
+  assertSeedPasswordValid,
   SAMPLE_USERS,
   SAMPLE_GRADES,
   SAMPLE_SUBJECTS,
